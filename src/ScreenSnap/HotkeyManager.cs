@@ -7,13 +7,13 @@ public class HotkeyManager : IDisposable
     private const int HOTKEY_ID = 1;
     private readonly Action _onHotkey;
     private readonly CancellationTokenSource _cts = new();
+    private readonly ManualResetEventSlim _readyEvent = new(false);
     private IntPtr _hwnd;
     private Thread? _messageThread;
-    private WndProcDelegate? _wndProcDelegate; // Kept alive to prevent GC
+    private WndProcDelegate? _wndProcDelegate;
 
     public bool Registered { get; private set; }
 
-    // Delegate matching the Win32 WNDPROC signature
     private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     public HotkeyManager(Action onHotkey)
@@ -31,24 +31,17 @@ public class HotkeyManager : IDisposable
         _messageThread.SetApartmentState(ApartmentState.STA);
         _messageThread.Start();
 
-        // Wait for the window to be created
-        for (int i = 0; i < 50 && _hwnd == IntPtr.Zero; i++)
-            Thread.Sleep(10);
+        // Wait for the message pump to create the window and register the hotkey
+        _readyEvent.Wait(TimeSpan.FromSeconds(5));
 
-        if (_hwnd == IntPtr.Zero)
-            return false;
-
-        Registered = NativeMethods.RegisterHotKey(_hwnd, HOTKEY_ID, NativeMethods.MOD_NONE, NativeMethods.VK_F12);
         return Registered;
     }
 
     private void MessagePump()
     {
-        // Create a delegate for the window procedure and keep it alive
         _wndProcDelegate = WndProcImpl;
         var wndProcPtr = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate);
 
-        // Register a simple window class
         var className = $"ScreenSnap_Hotkey_{Guid.NewGuid():N}";
         var wcex = new NativeMethods.WNDCLASSEX
         {
@@ -58,12 +51,27 @@ public class HotkeyManager : IDisposable
             lpszClassName = className
         };
 
-        NativeMethods.RegisterClassEx(ref wcex);
+        var regAtom = NativeMethods.RegisterClassEx(ref wcex);
+        if (regAtom == 0)
+        {
+            _readyEvent.Set();
+            return;
+        }
 
         _hwnd = NativeMethods.CreateWindowEx(
             0, className, "ScreenSnapHotkey", 0,
             0, 0, 0, 0,
             IntPtr.Zero, IntPtr.Zero, NativeMethods.GetModuleHandle(null), IntPtr.Zero);
+
+        if (_hwnd == IntPtr.Zero)
+        {
+            _readyEvent.Set();
+            return;
+        }
+
+        // RegisterHotKey MUST be called from the same thread that owns the window
+        Registered = NativeMethods.RegisterHotKey(_hwnd, HOTKEY_ID, NativeMethods.MOD_NONE, NativeMethods.VK_F12);
+        _readyEvent.Set();
 
         // Win32 message loop
         while (!_cts.IsCancellationRequested)
@@ -77,6 +85,12 @@ public class HotkeyManager : IDisposable
             {
                 Thread.Sleep(10);
             }
+        }
+
+        if (Registered)
+        {
+            NativeMethods.UnregisterHotKey(_hwnd, HOTKEY_ID);
+            Registered = false;
         }
 
         if (_hwnd != IntPtr.Zero)
@@ -99,11 +113,6 @@ public class HotkeyManager : IDisposable
 
     public void Dispose()
     {
-        if (Registered)
-        {
-            NativeMethods.UnregisterHotKey(_hwnd, HOTKEY_ID);
-            Registered = false;
-        }
         _cts.Cancel();
         _cts.Dispose();
     }

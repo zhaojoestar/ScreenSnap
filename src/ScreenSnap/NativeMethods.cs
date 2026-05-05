@@ -116,7 +116,7 @@ internal static partial class NativeMethods
     public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFOEX lpmi);
 
     // ── Window ──
-    [DllImport("user32.dll", SetLastError = true)]
+    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     public static extern IntPtr CreateWindowEx(
         uint dwExStyle,
         string lpClassName,
@@ -135,7 +135,7 @@ internal static partial class NativeMethods
     [DllImport("user32.dll")]
     public static extern IntPtr DefWindowProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern short RegisterClassEx(ref WNDCLASSEX lpwcx);
 
     // ── Structures ──
