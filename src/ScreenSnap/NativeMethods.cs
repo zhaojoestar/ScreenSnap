@@ -94,11 +94,12 @@ internal static partial class NativeMethods
     // ── Sound ──
     public const int SND_ASYNC = 0x0001;
     public const int SND_MEMORY = 0x0004;
+    public const int SND_FILENAME = 0x20000;
 
-    [DllImport("winmm.dll", SetLastError = true)]
+    [DllImport("winmm.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PlaySound(
-        IntPtr pszSound,
+        string pszSound,
         IntPtr hmod,
         int fdwSound);
 
