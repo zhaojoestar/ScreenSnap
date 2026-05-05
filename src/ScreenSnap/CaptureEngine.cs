@@ -6,11 +6,8 @@ namespace ScreenSnap;
 
 public class CaptureEngine
 {
-    private bool _initialized;
-
     public void Initialize()
     {
-        _initialized = true;
     }
 
     public IReadOnlyList<MonitorInfo> EnumerateMonitors()

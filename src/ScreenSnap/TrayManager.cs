@@ -203,13 +203,14 @@ public class TrayManager : IDisposable
     {
         if (msg == NativeMethods.WM_TRAYICON)
         {
-            var lparam = (int)lParam;
-            if (lparam == 0x0203) // WM_LBUTTONDBLCLK
+            // NOTIFYICONDATA_VERSION_4 packs: LOWORD(lParam)=uID, HIWORD(lParam)=mouseMsg
+            var mouseMsg = (int)(lParam.ToInt64() >> 16) & 0xFFFF;
+            if (mouseMsg == 0x0203) // WM_LBUTTONDBLCLK
             {
                 _onOpenFolder();
                 return IntPtr.Zero;
             }
-            if (lparam == 0x0205) // WM_RBUTTONUP
+            if (mouseMsg == 0x0205) // WM_RBUTTONUP
             {
                 ShowContextMenu();
                 return IntPtr.Zero;
