@@ -50,8 +50,8 @@ public class PipeServer : IDisposable
             using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut);
             client.Connect(500);
 
-            using var writer = new StreamWriter(client) { AutoFlush = true };
-            using var reader = new StreamReader(client);
+            using var writer = new StreamWriter(client, leaveOpen: true) { AutoFlush = true };
+            using var reader = new StreamReader(client, leaveOpen: true);
 
             var command = args switch
             {
