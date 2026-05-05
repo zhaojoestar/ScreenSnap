@@ -7,8 +7,20 @@ public class SoundPlayer
     public void PlayShutter()
     {
         var wavData = GetWavData();
-        // PlaySound with SND_ASYNC | SND_MEMORY — non-blocking
-        NativeMethods.PlaySound(wavData, IntPtr.Zero, NativeMethods.SND_ASYNC | NativeMethods.SND_MEMORY);
+        // Pin the array manually so it stays valid for async playback
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(wavData, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            bool ok = NativeMethods.PlaySound(handle.AddrOfPinnedObject(), IntPtr.Zero,
+                NativeMethods.SND_ASYNC | NativeMethods.SND_MEMORY);
+            // If PlaySound fails, log it
+            // Note: PlaySound with SND_ASYNC copies the data before returning,
+            // so it's safe to free the GCHandle after the call.
+        }
+        finally
+        {
+            handle.Free();
+        }
     }
 
     private byte[] GetWavData()

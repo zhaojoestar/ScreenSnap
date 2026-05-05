@@ -98,7 +98,7 @@ internal static partial class NativeMethods
     [DllImport("winmm.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PlaySound(
-        byte[] pszSound,
+        IntPtr pszSound,
         IntPtr hmod,
         int fdwSound);
 
