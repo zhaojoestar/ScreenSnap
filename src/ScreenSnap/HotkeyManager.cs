@@ -70,7 +70,7 @@ public class HotkeyManager : IDisposable
         }
 
         // RegisterHotKey MUST be called from the same thread that owns the window
-        Registered = NativeMethods.RegisterHotKey(_hwnd, HOTKEY_ID, NativeMethods.MOD_NONE, NativeMethods.VK_F12);
+        Registered = NativeMethods.RegisterHotKey(_hwnd, HOTKEY_ID, NativeMethods.MOD_NONE, NativeMethods.VK_F11);
         _readyEvent.Set();
 
         // Win32 message loop

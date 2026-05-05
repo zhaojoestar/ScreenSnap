@@ -64,11 +64,11 @@ internal class Program
         var hotkeyOk = _hotkey.Register();
         if (!hotkeyOk)
         {
-            _tray.ShowBalloon("ScreenSnap", "F12 is occupied by another program", NativeMethods.NIIF_WARNING);
+            _tray.ShowBalloon("ScreenSnap", "F11 is occupied by another program", NativeMethods.NIIF_WARNING);
         }
         else
         {
-            _tray.ShowBalloon("ScreenSnap", "Ready - press F12 to capture", NativeMethods.NIIF_INFO);
+            _tray.ShowBalloon("ScreenSnap", "Ready - press F11 to capture", NativeMethods.NIIF_INFO);
         }
 
         // Wait for exit signal

@@ -7,6 +7,7 @@ internal static partial class NativeMethods
     // ── Hotkey ──
     public const int WM_HOTKEY = 0x0312;
     public const int MOD_NONE = 0x0000;
+    public const int VK_F11 = 0x7A;
     public const int VK_F12 = 0x7B;
 
     [DllImport("user32.dll", SetLastError = true)]

@@ -17,6 +17,6 @@ echo [4/4] Launching ScreenSnap...
 start "" "%TARGET%\ScreenSnap.exe"
 
 echo.
-echo ScreenSnap installed! Press F12 to capture screenshots.
+echo ScreenSnap installed! Press F11 to capture screenshots.
 echo Screenshots saved to: %USERPROFILE%\Pictures\ScreenSnap\
 pause
