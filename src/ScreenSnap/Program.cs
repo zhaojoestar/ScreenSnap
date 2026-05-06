@@ -13,6 +13,18 @@ internal class Program
     private static AutoStartManager? _autoStart;
     private static readonly ManualResetEventSlim _exitSignal = new(false);
     private static Mutex? _appMutex;
+    private static string? _logPath;
+
+    private static void Log(string msg)
+    {
+        try
+        {
+            _logPath ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScreenSnap", "screensnap.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(_logPath)!);
+            File.AppendAllText(_logPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {msg}\n");
+        }
+        catch { }
+    }
 
     private static void Main(string[] args)
     {
@@ -37,18 +49,22 @@ internal class Program
             return;
         }
 
+        Log("ScreenSnap starting...");
+
         // Initialize components
         _fileManager = new FileManager();
         _soundPlayer = new SoundPlayer();
         _autoStart = new AutoStartManager();
         _captureEngine = new CaptureEngine();
         _captureEngine.Initialize();
+        Log("Components initialized");
 
         // Start pipe server for CLI
         _pipeServer = new PipeServer(
             onScreenshot: path => Task.Run(() => CaptureAndSave(path)),
             onExit: () => _exitSignal.Set());
         _pipeServer.Start();
+        Log("PipeServer started");
 
         // Start system tray
         _tray = new TrayManager(
@@ -58,10 +74,13 @@ internal class Program
             isAutoStartEnabled: () => _autoStart.Enabled,
             onExit: () => _exitSignal.Set());
         _tray.Initialize();
+        Log($"Tray initialized. HWND=0x{_tray.Handle:X8}");
 
-        // Register F12 hotkey
+        // Register F11 hotkey
         _hotkey = new HotkeyManager(() => Task.Run(() => CaptureAndSave(null)));
         var hotkeyOk = _hotkey.Register();
+        Log($"Hotkey F11 registered={hotkeyOk}");
+
         if (!hotkeyOk)
         {
             _tray.ShowBalloon("ScreenSnap", "F11 is occupied by another program", NativeMethods.NIIF_WARNING);
@@ -71,35 +90,47 @@ internal class Program
             _tray.ShowBalloon("ScreenSnap", "Ready - press F11 to capture", NativeMethods.NIIF_INFO);
         }
 
+        Log("Waiting for hotkey/CLI...");
         // Wait for exit signal
         _exitSignal.Wait();
+        Log("Exiting");
         Cleanup();
     }
 
     private static async Task CaptureAndSave(string? customPath)
     {
+        Log("Screenshot triggered");
         try
         {
             var fm = customPath is not null ? new FileManager(customPath) : _fileManager!;
             var monitors = _captureEngine!.EnumerateMonitors();
+            Log($"Found {monitors.Count} monitor(s)");
 
             foreach (var monitor in monitors)
             {
                 var (path, _) = fm.GetSavePath(monitor.DisplayIndex, monitor.DeviceName);
+                Log($"Capturing monitor {monitor.DisplayIndex}: {monitor.Bounds.Width}x{monitor.Bounds.Height}");
                 var bitmap = await _captureEngine.CaptureMonitorAsync(monitor);
 
                 if (bitmap is not null)
                 {
                     await fm.SavePngAsync(bitmap, path);
                     _tray!.AddRecentFile(path);
+                    Log($"Saved: {path} ({bitmap.Width}x{bitmap.Height})");
                     bitmap.Dispose();
+                }
+                else
+                {
+                    Log($"Monitor {monitor.DisplayIndex}: capture returned null");
                 }
             }
 
             _soundPlayer!.PlayShutter();
+            Log("Screenshot complete");
         }
         catch (Exception ex)
         {
+            Log($"Screenshot FAILED: {ex}");
             _tray?.ShowBalloon("Screenshot Failed", ex.Message, NativeMethods.NIIF_ERROR);
         }
     }
