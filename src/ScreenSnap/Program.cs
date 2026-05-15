@@ -76,19 +76,12 @@ internal class Program
         _tray.Initialize();
         Log($"Tray initialized. HWND=0x{_tray.Handle:X8}");
 
-        // Register F11 hotkey
+        // Register F12 keyboard hook (non-exclusive, coexists with other apps)
         _hotkey = new HotkeyManager(() => Task.Run(() => CaptureAndSave(null)));
-        var hotkeyOk = _hotkey.Register();
-        Log($"Hotkey F11 registered={hotkeyOk}");
+        _hotkey.Register();
+        Log("Hotkey F12 hook installed");
 
-        if (!hotkeyOk)
-        {
-            _tray.ShowBalloon("ScreenSnap", "F11 is occupied by another program", NativeMethods.NIIF_WARNING);
-        }
-        else
-        {
-            _tray.ShowBalloon("ScreenSnap", "Ready - press F11 to capture", NativeMethods.NIIF_INFO);
-        }
+        _tray.ShowBalloon("ScreenSnap", "Ready - press F12 to capture", NativeMethods.NIIF_INFO);
 
         Log("Waiting for hotkey/CLI...");
         // Wait for exit signal
